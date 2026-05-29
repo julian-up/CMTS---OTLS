@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Toolkit NOC • HFC DOCSIS + FTTO/GPON</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/dayjs.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&display=swap');
+
+    :root {
+      --bg-primary: #f8fafc; --bg-secondary: #f1f5f9;
+      --surface: #ffffff; --border-light: #e2e8f0; --border-medium: #cbd5e1;
+      --text-primary: #1e293b; --text-secondary: #64748b; --text-muted: #94a3b8;
+      --accent-primary: #0ea5e9; --accent-secondary: #06b6d4; --accent-tertiary: #8b5cf6;
+      --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+      --code-bg: #1e1e2e; --code-border: #2d2d44; --code-text: #f8f8f2;
+      --gradient-primary: linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+      --gradient-surface: linear-gradient(135deg,#f5f7fa 0%,#c3cfe2 100%);
+      --gradient-accent: linear-gradient(135deg,#0ea5e9 0%,#06b6d4 100%);
+      --gradient-ftto: linear-gradient(135deg,#f093fb 0%,#f5576c 100%);
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.05);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -1px rgba(0,0,0,.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -2px rgba(0,0,0,.05);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--gradient-surface);color:var(--text-primary);font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.5;min-height:100vh}
+
+    /* ===== HEADER & TABS ===== */
+    header{background:var(--surface);border-bottom:1px solid var(--border-light);padding:12px 24px;position:sticky;top:0;z-index:100;box-shadow:var(--shadow-sm)}
+    .header-inner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    header h1{margin:0;font-size:18px;font-weight:600;background:var(--gradient-primary);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    header small{color:var(--text-secondary);font-style:italic;font-weight:400}
+    .tab-nav{display:flex;gap:4px;background:var(--bg-secondary);padding:4px;border-radius:12px}
+    .tab-btn{padding:8px 20px;border:none;border-radius:8px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:500;transition:all .2s;background:transparent;color:var(--text-secondary)}
+    .tab-btn.active{background:var(--surface);color:var(--text-primary);box-shadow:var(--shadow-sm)}
+    .tab-btn:hover:not(.active){color:var(--text-primary)}
+
+    /* ===== LAYOUT ===== */
+    .wrap{display:grid;grid-template-columns:350px 1fr 400px;gap:20px;padding:20px;max-width:1600px;margin:0 auto}
+    @media(max-width:1400px){.wrap{grid-template-columns:320px 1fr 350px}}
+    @media(max-width:1200px){.wrap{grid-template-columns:1fr;gap:16px}}
+
+    /* ===== CARDS ===== */
+    .card{background:var(--surface);border:1px solid var(--border-light);border-radius:16px;box-shadow:var(--shadow-md);overflow:hidden;transition:all .3s}
+    .card:hover{box-shadow:var(--shadow-lg)}
+    .card h2{margin:0;padding:16px 20px;border-bottom:1px solid var(--border-light);font-size:16px;font-weight:600;background:linear-gradient(135deg,#f8fafc 0%,#f1f5f9 100%);color:var(--text-primary)}
+    .card .content{padding:20px}
+
+    /* ===== FORMS ===== */
+    label{display:block;margin:12px 0 6px;color:var(--text-secondary);font-weight:500;font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+    input,select,textarea{width:100%;background:var(--surface);color:var(--text-primary);border:1px solid var(--border-medium);border-radius:12px;padding:10px 14px;font-family:inherit;font-size:14px;transition:all .2s}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent-primary);box-shadow:0 0 0 3px rgba(14,165,233,.1)}
+    textarea{min-height:110px;resize:vertical;font-family:'JetBrains Mono','SF Mono',Monaco,monospace;font-size:12px}
+    .row{display:flex;gap:10px;align-items:center}
+    .row>*{flex:1}
+    .grid{display:grid;gap:10px}
+    .grid.two{grid-template-columns:1fr 1fr}
+    .grid.three{grid-template-columns:repeat(3,1fr)}
+    .grid.four{grid-template-columns:repeat(4,1fr)}
+
+    /* ===== BUTTONS ===== */
+    .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-medium);background:var(--surface);color:var(--text-primary);padding:9px 14px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:500;text-decoration:none;transition:all .2s;white-space:nowrap}
+    .btn:hover{border-color:var(--accent-primary);background:var(--accent-primary);color:#fff;transform:translateY(-1px);box-shadow:var(--shadow-md)}
+    .btn.primary{background:var(--gradient-accent);border-color:var(--accent-primary);color:#fff;font-weight:600}
+    .btn.primary:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+    .btn.ftto-primary{background:var(--gradient-ftto);border-color:#f5576c;color:#fff;font-weight:600}
+    .btn.ghost{background:transparent;border-color:var(--border-light)}
+    .btn.warn{border-color:var(--warning);color:var(--warning)}
+    .btn.warn:hover{background:var(--warning);color:#fff}
+    .btn.bad{border-color:var(--danger);color:var(--danger)}
+    .btn.bad:hover{background:var(--danger);color:#fff}
+    .btn.sm{padding:6px 10px;font-size:12px}
+
+    /* ===== COMMAND BLOCKS ===== */
+    .cmd{position:relative;background:var(--code-bg);border:1px solid var(--code-border);border-radius:10px;padding:12px 40px 12px 14px;margin:6px 0;font-family:'JetBrains Mono','SF Mono',Monaco,monospace;font-size:12px;color:var(--code-text);white-space:pre-wrap;cursor:pointer;transition:all .25s;overflow:hidden}
+    .cmd::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--gradient-accent);opacity:0;transition:opacity .3s}
+    .cmd:hover{background:#2a2a3e;border-color:var(--accent-primary);transform:translateY(-1px);box-shadow:var(--shadow-md)}
+    .cmd:hover::before{opacity:1}
+    .cmd:active{transform:translateY(0)}
+    .cmd .copy-hint{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:3px 8px;font-size:10px;background:rgba(14,165,233,.15);border:1px solid rgba(14,165,233,.3);border-radius:6px;opacity:0;transition:opacity .2s;color:var(--accent-primary)}
+    .cmd:hover .copy-hint{opacity:1}
+    .cmd-group{margin:16px 0}
+    .cmd-group h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--text-primary);display:flex;align-items:center;gap:6px}
+    .cmd-group h3::before{content:'▶';color:var(--accent-primary);font-size:10px}
+
+    /* ===== PILLS & BADGES ===== */
+    .pill{display:inline-block;background:linear-gradient(135deg,#e0f7fa,#b2ebf2);border:1px solid var(--accent-secondary);border-radius:20px;padding:4px 12px;margin:3px;color:var(--accent-primary);font-size:12px;font-weight:500;font-style:italic}
+    .badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:500}
+    .badge.green{background:#d1fae5;color:#065f46;border:1px solid #6ee7b7}
+    .badge.blue{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
+    .badge.orange{background:#fff7ed;color:#9a3412;border:1px solid #fdba74}
+    .badge.purple{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd}
+    .badge.red{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+    .badge.yellow{background:#fefce8;color:#854d0e;border:1px solid #fde047}
+
+    /* ===== LIST ITEMS ===== */
+    .muted{color:var(--text-muted);font-style:italic}
+    .list{display:flex;flex-direction:column;gap:10px;max-height:320px;overflow:auto}
+    .item{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--bg-secondary);border:1px solid var(--border-light);border-radius:10px;transition:all .2s}
+    .item:hover{background:var(--surface);box-shadow:var(--shadow-sm)}
+    .item small{color:var(--text-muted)}
+
+    /* ===== HELP BOXES ===== */
+    .help-section{margin:14px 0;padding:14px;background:linear-gradient(135deg,#f8fafc 0%,#e2e8f0 100%);border-radius:10px;border-left:4px solid var(--accent-primary)}
+    .help-section.warn{border-left-color:var(--warning);background:linear-gradient(135deg,#fffbeb,#fef3c7)}
+    .help-section.success{border-left-color:var(--success);background:linear-gradient(135deg,#f0fdf4,#dcfce7)}
+    .help-section.ftto{border-left-color:#f5576c;background:linear-gradient(135deg,#fff1f2,#ffe4e6)}
+    .help-title{font-weight:600;color:var(--text-primary);margin-bottom:6px;font-size:13px}
+    .help-content{color:var(--text-secondary);font-size:12px;line-height:1.5}
+    .help-content code{background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px;font-family:monospace}
+
+    /* ===== CRED TABLE ===== */
+    .cred-table{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px}
+    .cred-table th{background:var(--bg-secondary);padding:6px 10px;text-align:left;font-weight:600;color:var(--text-secondary);border-bottom:1px solid var(--border-light)}
+    .cred-table td{padding:6px 10px;border-bottom:1px solid var(--border-light);font-family:monospace;font-size:11px}
+    .cred-table tr:last-child td{border-bottom:none}
+
+    /* ===== NAV TABLE ===== */
+    .nav-table{width:100%;border-collapse:collapse;font-size:12px}
+    .nav-table td{padding:5px 8px;border-bottom:1px solid var(--border-light)}
+    .nav-table td:first-child{color:var(--text-secondary);font-weight:500;white-space:nowrap}
+    .nav-table td:last-child{font-family:monospace;font-size:11px;color:var(--accent-primary)}
+    .nav-table tr:hover td{background:var(--bg-secondary)}
+
+    /* ===== CHARTS ===== */
+    canvas{background:var(--surface)!important;border:1px solid var(--border-light);border-radius:10px;padding:10px;transition:all .3s}
+    canvas:hover{box-shadow:var(--shadow-md)}
+    .charts{display:grid;gap:16px;grid-template-columns:1fr}
+
+    /* ===== FOOTER ===== */
+    .footer{padding:14px 20px;border-top:1px solid var(--border-light);color:var(--text-muted);background:var(--bg-secondary);font-style:italic;font-size:12px}
+
+    /* ===== SECTION SEPARATOR ===== */
+    hr.sep{border:none;border-top:1px solid var(--border-light);opacity:.5;margin:14px 0}
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar{width:7px;height:7px}
+    ::-webkit-scrollbar-track{background:var(--bg-secondary);border-radius:4px}
+    ::-webkit-scrollbar-thumb{background:var(--border-medium);border-radius:4px}
+    ::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+
+    @media(max-width:768px){.wrap{padding:12px;gap:12px}.card .content{padding:14px}.grid.two,.grid.three,.grid.four{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>⚡ NOC Toolkit <small>— Diagnóstico HFC &amp; FTTO/GPON</small></h1>
+    </div>
+    <nav class="tab-nav">
+      <button class="tab-btn active" id="tab-hfc" onclick="switchTab('hfc')">📡 HFC DOCSIS (CASA C100G)</button>
+      <button class="tab-btn" id="tab-ftto" onclick="switchTab('ftto')">💡 FTTO / GPON</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ===================== HFC SECTION ===================== -->
+<div id="sec-hfc">
+<div class="wrap">
+  <section class="card" id="panelParams">
+    <h2>📋 Configuración del Cliente HFC</h2>
+    <div class="content grid">
+      <label>MAC del cable módem</label>
+      <div class="row">
+        <input id="mac" placeholder="fc:77:7b:75:57:a0" spellcheck="false" />
+        <button class="btn" onclick="addOrSelectCM()">Cargar</button>
+      </div>
+      <label>Alias / Nota corta</label>
+      <input id="alias" placeholder="Cliente o ubicación" />
+      <label>Hostname / Prompt del CMTS</label>
+      <input id="host" placeholder="BOGO-POLO-H-02-CS100G" />
+      <div class="grid two">
+        <div><label>US Interface</label><input id="usIf" placeholder="2/10.1/0" /></div>
+        <div><label>DS Interface / QAM</label><input id="dsIf" placeholder="2/5/24 o 2/5" /></div>
+      </div>
+      <label>Canal específico QAM</label>
+      <input id="qamCh" placeholder="24" />
+      <div class="row">
+        <button class="btn primary" onclick="saveParams()">💾 Guardar</button>
+        <button class="btn ghost" onclick="exportDB()">📤 Exportar</button>
+        <button class="btn ghost" onclick="importDB()">📥 Importar</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="panelCmds">
+    <h2>🖥️ Comandos de Diagnóstico HFC</h2>
+    <div class="content">
+      <div class="pill">CASA SYSTEMS C100G</div>
+      <div class="help-section">
+        <div class="help-title">🔧 Cómo usar</div>
+        <div class="help-content">Comandos generados automáticamente con tus parámetros. <strong>Click en cualquier comando para copiarlo.</strong></div>
+      </div>
+      <div id="cmds"></div>
+      <div class="row">
+        <button class="btn" onclick="copyAll('cmds')">📋 Copiar todos</button>
+        <button class="btn" onclick="addCustomCmd()">➕ Comando custom</button>
+      </div>
+    </div>
+    <div class="footer">💡 Los comandos se actualizan al cambiar los parámetros</div>
+  </section>
+
+  <section class="card" id="panelDash">
+    <h2>📊 Panel de Control HFC</h2>
+    <div class="content">
+      <div class="list" id="cmList"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn warn" onclick="removeSelectedCM()">🗑️ Eliminar CM</button>
+        <button class="btn bad" onclick="nukeAll()">💥 Limpiar todo</button>
+      </div>
+      <hr class="sep"/>
+      <label>Salida del CMTS</label>
+      <textarea id="paste" placeholder="Pega aquí la salida: show cable modem verbose, show controller qam, etc."></textarea>
+      <div class="row">
+        <button class="btn primary" onclick="ingest()">🚀 Analizar</button>
+        <button class="btn" onclick="trySample()">🎯 Datos prueba</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="grid-column:1/-1">
+    <h2>📖 Guía de Comandos DOCSIS — CASA C100G</h2>
+    <div class="content">
+      <div class="grid two">
+        <div class="help-section">
+          <div class="help-title">🔍 Cable Modem</div>
+          <div class="help-content">
+            <code>show cable modem [mac]</code> — Estado general<br>
+            <code>show cable modem [mac] verbose</code> — Señal detallada<br>
+            <code>show cable modem [mac] phy</code> — Capa física por canal<br>
+            <code>show cable modem [mac] counters</code> — Contadores tráfico<br>
+            <code>show cable modem [mac] qos</code> — Calidad de servicio<br>
+            <code>show cable modem [mac] event</code> — Log de eventos
+          </div>
+        </div>
+        <div class="help-section">
+          <div class="help-title">📡 QAM Interface</div>
+          <div class="help-content">
+            <code>show controller qam</code> — Info canal QAM<br>
+            <code>show interface qam [if] stat</code> — Estadísticas canal<br>
+            <code>show cable modem | include "[if]"</code> — Clientes en canal
+          </div>
+        </div>
+        <div class="help-section">
+          <div class="help-title">⚠️ Indicadores de Problemas</div>
+          <div class="help-content">
+            <strong>RX Power:</strong> Rango -15 a +15 dBmV (óptimo 0 a +10)<br>
+            <strong>SNR mínimo:</strong> 25 dB para operación estable<br>
+            <strong>Timing Offset alto:</strong> Problemas de sincronización<br>
+            <strong>Flap events:</strong> Desconexiones por señal
+          </div>
+        </div>
+        <div class="help-section">
+          <div class="help-title">🛠️ Utilidades</div>
+          <div class="help-content">
+            <code>show clock</code> — Timestamp CMTS<br>
+            <code>show cable flap-list | include [mac]</code> — Historial desconexiones<br>
+            <code>show ip arp | include [mac]</code> — Conectividad IP
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="grid-column:1/-1">
+    <h2>📈 Análisis Gráfico HFC</h2>
+    <div class="content">
+      <div class="charts">
+        <canvas id="chartSNR" height="160"></canvas>
+        <canvas id="chartRx" height="160"></canvas>
+        <canvas id="chartTx" height="160"></canvas>
+        <canvas id="chartTO" height="140"></canvas>
+        <canvas id="chartUS" height="140"></canvas>
+        <canvas id="chartDS" height="140"></canvas>
+        <canvas id="chartQAMBytes" height="160"></canvas>
+        <canvas id="chartClientCount" height="140"></canvas>
+      </div>
+    </div>
+    <div class="footer">📌 Los gráficos se construyen con el historial de mediciones periódicas.</div>
+  </section>
+</div><!-- /wrap hfc -->
+</div><!-- /sec-hfc -->
+
+<!-- ===================== FTTO SECTION ===================== -->
+<div id="sec-ftto" style="display:none">
+<div class="wrap">
+
+  <!-- LEFT: Config FTTO -->
+  <section class="card">
+    <h2>💡 Configuración Cliente FTTO/GPON</h2>
+    <div class="content grid">
+
+      <div class="grid two">
+        <div>
+          <label>Enlace / Código</label>
+          <input id="f-enlace" placeholder="AMAC024 / IVYVI08" spellcheck="false" oninput="fttoRender()" />
+        </div>
+        <div>
+          <label>Alias / Nota</label>
+          <input id="f-alias" placeholder="Nombre cliente" />
+        </div>
+      </div>
+
+      <label>Serial ONT/ONU</label>
+      <input id="f-serial" placeholder="HWTCZTEGCEDFCE72 / ZTEG12345678" spellcheck="false" oninput="fttoRender()" />
+
+      <label>MAC Router/CPE (Capa 2)</label>
+      <input id="f-mac" placeholder="a416.e750.c313" spellcheck="false" oninput="fttoRender()" />
+
+      <div class="help-section" style="margin:6px 0;padding:10px">
+        <div class="help-title">Puerto Físico Final (OLT)</div>
+        <div class="grid four" style="margin-top:8px">
+          <div><label style="font-size:11px;margin:0 0 4px">Rack/Frame</label><input id="f-rack" placeholder="0" oninput="fttoRender()" /></div>
+          <div><label style="font-size:11px;margin:0 0 4px">Slot/Tarjeta</label><input id="f-slot" placeholder="1" oninput="fttoRender()" /></div>
+          <div><label style="font-size:11px;margin:0 0 4px">Puerto</label><input id="f-puerto" placeholder="15" oninput="fttoRender()" /></div>
+          <div><label style="font-size:11px;margin:0 0 4px">ONU</label><input id="f-onu" placeholder="70" oninput="fttoRender()" /></div>
+        </div>
+      </div>
+
+      <div id="nokia-fields" style="display:none">
+        <label>Puerto Nokia (Rack/Shelf/Card/Slot/ONU)</label>
+        <input id="f-nokia-ref" placeholder="1/1/1/1/1" oninput="fttoRender()" />
+        <label>Puerto Ethernet ONT Nokia (para bridge-port-fdb)</label>
+        <input id="f-nokia-full" placeholder="1/1/1/1/1/14/1" oninput="fttoRender()" />
+      </div>
+
+      <div class="grid two">
+        <div>
+          <label>Service Port / Service ID</label>
+          <input id="f-sp" placeholder="16566" oninput="fttoRender()" />
+        </div>
+        <div>
+          <label>VLAN</label>
+          <input id="f-vlan" placeholder="201 / 979 / 578" oninput="fttoRender()" />
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div>
+          <label>IP WAN (cliente)</label>
+          <input id="f-ipwan" placeholder="10.177.242.243" oninput="fttoRender()" />
+        </div>
+        <div>
+          <label>Gateway</label>
+          <input id="f-gw" placeholder="10.177.240.1" oninput="fttoRender()" />
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div>
+          <label>Máscara</label>
+          <input id="f-mask" placeholder="255.255.248.0" oninput="fttoRender()" />
+        </div>
+        <div>
+          <label>STP / SDP (Alcatel)</label>
+          <input id="f-stp" placeholder="13174" oninput="fttoRender()" />
+        </div>
+      </div>
+
+      <label>Tipo de OLT</label>
+      <select id="f-olt" onchange="fttoRender(); toggleNokiaFields()">
+        <option value="huawei_gpon">🔵 Huawei GPON OLT</option>
+        <option value="zte_gpon">🟢 ZTE GPON C600</option>
+        <option value="alcatel">🔴 Alcatel OLT</option>
+        <option value="nokia">🟡 Nokia OLT</option>
+        <option value="zte_p2p">🟢 ZTE P2P C600</option>
+        <option value="huawei_p2p">🔵 Huawei P2P OLT</option>
+        <option value="metro_huawei">🔵 Metro Ethernet Huawei</option>
+        <option value="metro_cisco">🌐 Metro Ethernet Cisco</option>
+      </select>
+
+      <label>Router / CPE del cliente</label>
+      <select id="f-cpe" onchange="fttoRender()">
+        <option value="none">— Sin router / Solo OLT —</option>
+        <option value="ma5675">🔵 Huawei MA5675</option>
+        <option value="eg8245ws">🔵 Huawei EG8245WS / EG8245W5</option>
+        <option value="hg8010h">🔵 Huawei HG8010H (ONT)</option>
+        <option value="zte_f680">🟢 ZTE F680</option>
+        <option value="zte_f660">🟢 ZTE F660</option>
+        <option value="gaoke_nnf">🟠 Gaoke N-NF / MG600N</option>
+        <option value="gaoke_w">🟠 Gaoke W / MG600W</option>
+        <option value="cisco">🌐 Cisco (FTTO)</option>
+        <option value="huawei_ar">🔵 Huawei AR</option>
+        <option value="juniper">🟣 Juniper</option>
+        <option value="huawei_iad">🔵 Huawei IAD</option>
+      </select>
+
+      <div class="row">
+        <button class="btn ftto-primary" onclick="fttoSave()">💾 Guardar</button>
+        <button class="btn ghost" onclick="fttoExport()">📤 Exportar</button>
+        <button class="btn ghost" onclick="fttoImport()">📥 Importar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CENTER: Comandos OLT + CPE -->
+  <section class="card">
+    <h2>🖥️ Comandos de Diagnóstico FTTO</h2>
+    <div class="content" id="ftto-cmds-panel">
+      <div class="muted">📌 Completa los datos del cliente para generar los comandos.</div>
+    </div>
+    <div class="footer">💡 Los comandos se generan automáticamente · Click para copiar</div>
+  </section>
+
+  <!-- RIGHT: Dashboard FTTO -->
+  <section class="card">
+    <h2>📊 Panel FTTO</h2>
+    <div class="content">
+      <div class="list" id="ftto-list"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn warn" onclick="fttoRemove()">🗑️ Eliminar</button>
+        <button class="btn bad" onclick="fttoNuke()">💥 Limpiar</button>
+      </div>
+      <hr class="sep"/>
+      <div class="help-section" style="margin:0 0 10px">
+        <div class="help-title">📊 Análisis de Salida OLT</div>
+        <div class="help-content">Pega la salida de comandos como <code>display ont optical-info</code>, <code>sh pon power attenuation</code>, <code>show equipment ont optics</code> para registrar potencias dBm.</div>
+      </div>
+      <label>Salida del equipo</label>
+      <textarea id="f-paste" placeholder="Pega aquí la salida del OLT / Router / CPE..."></textarea>
+      <div class="row">
+        <button class="btn ftto-primary" onclick="fttoIngest()">🚀 Analizar</button>
+        <button class="btn" onclick="fttoSample()">🎯 Datos prueba</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FULL: Credenciales y Guía de Equipos -->
+  <section class="card" style="grid-column:1/-1">
+    <h2>🔐 Credenciales &amp; Guía de Equipos FTTO</h2>
+    <div class="content">
+      <div class="grid two">
+
+        <div>
+          <div class="help-section ftto">
+            <div class="help-title">🏭 OLTs — Acceso</div>
+            <table class="cred-table">
+              <tr><th>OLT</th><th>Protocolo</th><th>Usuario</th><th>Clave</th><th>Enable</th></tr>
+              <tr><td>🔵 Huawei GPON</td><td>telnet + IP</td><td>NOC_CLARO</td><td>Telmex_123</td><td>enable</td></tr>
+              <tr><td>🟢 ZTE GPON C600</td><td>ssh + IP OLT</td><td>(Hendrix)</td><td>Clave Hendrix</td><td>—</td></tr>
+              <tr><td>🔴 Alcatel OLT</td><td>ssh + IP OLT</td><td>(Hendrix)</td><td>G3st10n#</td><td>—</td></tr>
+              <tr><td>🟡 Nokia OLT</td><td>ssh + IP OLT</td><td>(Hendrix)</td><td>Clave Hendrix</td><td>—</td></tr>
+              <tr><td>🟢 ZTE P2P</td><td>ssh + IP OLT</td><td>(Hendrix)</td><td>Clave Hendrix</td><td>—</td></tr>
+              <tr><td>🔵 Huawei P2P</td><td>telnet + IP</td><td>NOC_CLARO</td><td>Telmex_123</td><td>enable</td></tr>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="help-section ftto">
+            <div class="help-title">📱 Routers/CPE — Acceso CLI</div>
+            <table class="cred-table">
+              <tr><th>Router</th><th>Protocolo</th><th>Usuario</th><th>Claves</th></tr>
+              <tr><td>🟠 Gaoke N-NF</td><td>ssh/telnet + IP WAN</td><td>admin / admin@claro</td><td>oN6,%jlf-&lt;+{mtU / n3wcl13nt3s* / TmX85col / admin</td></tr>
+              <tr><td>🟠 Gaoke W</td><td>ssh/telnet + IP WAN</td><td>admin / admin@claro</td><td>oN6,%jlf-&lt;+{mtU / n3wcl13nt3s* / TmX85col / 2013)(&amp;^%$@telnet</td></tr>
+              <tr><td>🌐 Cisco</td><td>telnet + IP WAN</td><td>gestion / Telmexuser</td><td>manager147 / Telmex_Col | enable: ATT_equipo / Telmex080202</td></tr>
+              <tr><td>🔵 Huawei AR</td><td>telnet + IP WAN</td><td>gestion / admin@huawei.com</td><td>manager147 / Telmex_Col</td></tr>
+              <tr><td>🔵 Huawei IAD</td><td>telnet/consola</td><td>root</td><td>admin</td></tr>
+              <tr><td>🟣 Juniper</td><td>telnet + IP WAN</td><td>gestion</td><td>manager147</td></tr>
+            </table>
+          </div>
+          <div class="help-section success" style="margin-top:10px">
+            <div class="help-title">🌐 Routers Web — Usuarios</div>
+            <table class="cred-table">
+              <tr><th>Router</th><th>Usuario</th><th>Claves (en orden)</th></tr>
+              <tr><td>🔵 MA5675</td><td>telecomadmin</td><td>Cl4r0@dm1n / admintelecom</td></tr>
+              <tr><td>🔵 EG8245WS/W5</td><td>admin@claro</td><td>Gp0n2019CL4R0!</td></tr>
+              <tr><td>🔵 HG8010H</td><td>telecomadmin</td><td>Cl4r0@dm1n / admintelecom</td></tr>
+              <tr><td>🟢 ZTE F680</td><td>admin@claro</td><td>Gp0n2019CL4R0! / Gpon2016CLARO! / TmX85col</td></tr>
+              <tr><td>🟢 ZTE F660</td><td>admin</td><td>Gpon2016CLARO! / TmX85col</td></tr>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="help-section">
+            <div class="help-title">📡 Potencias Ópticas GPON — Referencia</div>
+            <div class="help-content">
+              <strong>ONT Rx (señal que recibe el cliente):</strong><br>
+              🟢 Óptimo: -8 a -15 dBm | 🟡 Aceptable: -8 a -20 dBm | 🔴 Crítico: &lt; -27 dBm o &gt; -3 dBm<br><br>
+              <strong>OLT Rx (señal que llega a la OLT):</strong><br>
+              🟢 Óptimo: -10 a -20 dBm | 🟡 Aceptable: -5 a -28 dBm | 🔴 Crítico: &lt; -30 dBm<br><br>
+              <strong>Atenuación de enlace:</strong> Ideal &lt; 20 dB | Máximo tolerable ~28 dB<br><br>
+              <strong>Causas de señal débil:</strong> empalme sucio, conector OFC dañado, splitter degradado, fibra rota.<br>
+              <strong>Señal muy alta:</strong> distancia muy corta sin atenuador, revisar configuración splitter.
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="help-section">
+            <div class="help-title">🔧 Flujo de Diagnóstico FTTO</div>
+            <div class="help-content">
+              <strong>1. Buscar por serial o enlace</strong> en la OLT<br>
+              <strong>2. Verificar estado ONT</strong> (online/offline/LOS)<br>
+              <strong>3. Revisar potencias ópticas</strong> Rx/Tx OLT y ONT<br>
+              <strong>4. Validar configuración</strong> service-port, VLANs, perfiles<br>
+              <strong>5. Verificar WAN</strong> del router o interfaz del CPE<br>
+              <strong>6. Validaciones básicas PE</strong> ruta, ping, Capa 2<br>
+              <strong>7. Acceso al router CPE</strong> si es necesario<br><br>
+              <strong>LOS (Loss Of Signal):</strong> No hay luz — revisar fibra física.<br>
+              <strong>LOFi (Loss of Frame):</strong> Señal presente pero sin sync — revisar planta.<br>
+              <strong>DFi (Dying Gasp):</strong> ONT avisó que se fue — apagón o reinicio.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- FULL: Validaciones PE (FTTX/NGW) -->
+  <section class="card" style="grid-column:1/-1">
+    <h2>🌐 Validaciones Planta Externa — PE/NGW/ASR</h2>
+    <div class="content">
+      <div class="grid two" style="gap:8px;margin-bottom:10px">
+        <div>
+          <label style="text-transform:none;font-size:13px;font-weight:600">IP Válida (pública)</label>
+          <input id="pe-ipvalida" placeholder="190.159.3.196" oninput="renderPE()" />
+        </div>
+        <div>
+          <label style="text-transform:none;font-size:13px;font-weight:600">IP WAN (privada)</label>
+          <input id="pe-ipwan" placeholder="10.164.173.130" oninput="renderPE()" />
+        </div>
+      </div>
+      <div class="grid two" style="gap:8px;margin-bottom:10px">
+        <div>
+          <label style="text-transform:none;font-size:13px;font-weight:600">Interfaz PE</label>
+          <input id="pe-iface" placeholder="Eth-Trunk10.201 / Te1/0/0/2.1227" oninput="renderPE()" />
+        </div>
+        <div>
+          <label style="text-transform:none;font-size:13px;font-weight:600">Tipo</label>
+          <select id="pe-type" onchange="renderPE()">
+            <option value="fttx">FTTX (THBH/NGW - Huawei PE)</option>
+            <option value="hfc">HFC (GSR A1K / ASR A9K - Cisco PE)</option>
+          </select>
+        </div>
+      </div>
+      <div id="pe-cmds-panel"></div>
+    </div>
+    <div class="footer">💡 Usar en Planta Externa (PE/NGW) para validar ruta, ping y capa 2 del cliente.</div>
+  </section>
+
+  <!-- FULL: Gráficos FTTO -->
+  <section class="card" style="grid-column:1/-1">
+    <h2>📈 Análisis Gráfico FTTO — Potencias dBm</h2>
+    <div class="content">
+      <div class="help-section">
+        <div class="help-title">📊 Interpretación</div>
+        <div class="help-content">
+          <strong>ONT Rx (verde):</strong> Potencia recibida en el equipo del cliente. Zona óptima -8 a -15 dBm.<br>
+          <strong>OLT Rx (azul):</strong> Potencia que llega a la OLT desde el cliente. Zona óptima -10 a -20 dBm.<br>
+          Registra mediciones periódicas pegando salidas de comandos de potencia para construir tendencias.
+        </div>
+      </div>
+      <div class="charts">
+        <canvas id="chartFONTRx" height="160"></canvas>
+        <canvas id="chartFOLTRx" height="160"></canvas>
+      </div>
+    </div>
+    <div class="footer">📌 Ejecuta <code>display ont optical-info</code> (Huawei) o <code>sh pon power attenuation</code> (ZTE) periódicamente.</div>
+  </section>
+
+</div><!-- /wrap ftto -->
+</div><!-- /sec-ftto -->
+
+<script>
+// =====================================================================
+//  TAB SWITCHING
+// =====================================================================
+function switchTab(t){
+  document.getElementById('sec-hfc').style.display = t==='hfc'?'':'none';
+  document.getElementById('sec-ftto').style.display = t==='ftto'?'':'none';
+  document.getElementById('tab-hfc').classList.toggle('active', t==='hfc');
+  document.getElementById('tab-ftto').classList.toggle('active', t==='ftto');
+  if(t==='ftto'){ fttoRender(); renderPE(); }
+}
+
+// =====================================================================
+//  ██   ██ ███████  ██████
+//  ██   ██ ██      ██
+//  ███████ █████   ██
+//  ██   ██ ██      ██
+//  ██   ██ ██       ██████
+// =====================================================================
+const HFC_KEY = 'cmts_tool_data_v1';
+let hfcState = loadHFC();
+let currentMac = '';
+
+function loadHFC(){ try{ return JSON.parse(localStorage.getItem(HFC_KEY))||{clients:{}}; }catch{ return {clients:{}} } }
+function saveHFC(){ localStorage.setItem(HFC_KEY, JSON.stringify(hfcState)); renderCMList(); }
+
+function addOrSelectCM(){
+  const mac = normMac(document.getElementById('mac').value);
+  if(!mac){ alert('MAC inválida'); return }
+  currentMac = mac;
+  if(!hfcState.clients[mac]) hfcState.clients[mac]={alias:'',host:'',usIf:'',dsIf:'',qamCh:'',sessions:[]};
+  const c = hfcState.clients[mac];
+  document.getElementById('alias').value = c.alias||'';
+  document.getElementById('host').value = c.host||'';
+  document.getElementById('usIf').value = c.usIf||'';
+  document.getElementById('dsIf').value = c.dsIf||'';
+  document.getElementById('qamCh').value = c.qamCh||'';
+  saveHFC(); renderCommands();
+}
+
+function saveParams(){
+  if(!currentMac){ addOrSelectCM(); return }
+  const c = hfcState.clients[currentMac];
+  c.alias = document.getElementById('alias').value.trim();
+  c.host  = document.getElementById('host').value.trim();
+  c.usIf  = document.getElementById('usIf').value.trim();
+  c.dsIf  = document.getElementById('dsIf').value.trim();
+  c.qamCh = document.getElementById('qamCh').value.trim();
+  saveHFC(); renderCommands();
+}
+
+function exportDB(){
+  const blob = new Blob([JSON.stringify(hfcState,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'),{href:url,download:'hfc_cmts_db.json'});
+  a.click(); URL.revokeObjectURL(url);
+}
+function importDB(){
+  const inp = document.createElement('input'); inp.type='file'; inp.accept='application/json';
+  inp.onchange = e => {
+    const fr = new FileReader();
+    fr.onload = ()=>{ try{ hfcState=JSON.parse(fr.result); saveHFC(); alert('Importado'); }catch{ alert('JSON inválido'); } };
+    fr.readAsText(e.target.files[0]);
+  };
+  inp.click();
+}
+function removeSelectedCM(){
+  if(!currentMac) return alert('Selecciona un CM');
+  if(confirm('¿Eliminar CM?')){ delete hfcState.clients[currentMac]; currentMac=''; saveHFC(); renderCommands(); clearHFCCharts(); }
+}
+function nukeAll(){
+  if(confirm('¿Borrar TODOS los datos HFC?')){ localStorage.removeItem(HFC_KEY); hfcState=loadHFC(); currentMac=''; renderCMList(); renderCommands(); clearHFCCharts(); }
+}
+function normMac(v){ return (v||'').toLowerCase().replace(/[^0-9a-f:]/g,'').replace(/::+/g,':'); }
+
+function renderCMList(){
+  const box = document.getElementById('cmList'); box.innerHTML='';
+  const entries = Object.entries(hfcState.clients);
+  if(!entries.length){ box.innerHTML='<div class="muted">🔍 No hay cable modems guardados.</div>'; return; }
+  entries.forEach(([mac,c])=>{
+    const div = document.createElement('div'); div.className='item';
+    const left = document.createElement('div');
+    left.innerHTML=`<div><b>${mac}</b>${c.alias?' · '+escapeHtml(c.alias):''}</div><small>📊 ${c.sessions.length} mediciones</small>`;
+    const btn = document.createElement('button'); btn.className='btn sm'; btn.textContent='📌';
+    btn.onclick=()=>{ currentMac=mac; document.getElementById('mac').value=mac; saveHFC(); renderCommands(); drawAllCharts(); };
+    div.appendChild(left); div.appendChild(btn); box.appendChild(div);
+  });
+}
+
+function renderCommands(){
+  const el = document.getElementById('cmds'); el.innerHTML='';
+  const c = hfcState.clients[currentMac]||{};
+  const mac=currentMac||'<mac>',usIf=c.usIf||'<us-if>',dsIf=c.dsIf||'<ds-if>',host=c.host||'<HOST>',qamCh=c.qamCh||'<n>';
+  const blocks=[
+    {title:'Cable Modem — Información básica',lines:[
+      `show cable modem ${mac}`,`show cable modem ${mac} verbose`,
+      `show cable modem ${mac} phy`,`show cable modem ${mac} counters`,
+      `show cable modem ${mac} qos`,`show cable modem ${mac} event`]},
+    {title:'QAM Interface — Canal Downstream',lines:[
+      `show controller qam`,`show interface qam ${dsIf} stat`,
+      `show cable modem | include "${dsIf}"`]},
+    {title:'Utilidades de diagnóstico',lines:[
+      `show clock`,`show running-config | include add`,
+      `show cable flap-list | include ${mac}`,
+      `show ip arp | include ${mac.replace(/:/g,'')}`]}
+  ];
+  blocks.forEach(b=>el.appendChild(cmdBlock(b.title,b.lines)));
+}
+
+function cmdBlock(title,lines){
+  const wrap=document.createElement('div'); wrap.className='cmd-group';
+  const h=document.createElement('h3'); h.textContent=title; wrap.appendChild(h);
+  lines.forEach(line=>{
+    const pre=document.createElement('div'); pre.className='cmd'; pre.textContent=line;
+    pre.onclick=()=>copyText(line);
+    const hint=document.createElement('span'); hint.className='copy-hint'; hint.textContent='copiar';
+    pre.appendChild(hint); wrap.appendChild(pre);
+  });
+  return wrap;
+}
+
+function copyText(t){ navigator.clipboard.writeText(t).catch(()=>{}); }
+function copyAll(id){ const text=[...document.querySelectorAll('#'+id+' .cmd')].map(x=>x.childNodes[0].nodeValue).join('\n'); copyText(text); }
+function addCustomCmd(){ const t=prompt('Comando personalizado:'); if(!t) return; document.getElementById('cmds').appendChild(cmdBlock('Personalizado',[t])); }
+
+// HFC Ingest
+function ingest(){
+  if(!currentMac) return alert('⚠️ Selecciona un cable modem');
+  const raw = document.getElementById('paste').value;
+  if(!raw.trim()) return alert('⚠️ Pega la salida del CMTS');
+  const ts = dayjs().format('YYYY-MM-DD HH:mm:ss');
+  const parsed = parseAllHFC(raw,currentMac);
+  if(!parsed.any){ alert('❌ No se detectaron datos válidos.'); return; }
+  parsed.ts = ts;
+  const c = hfcState.clients[currentMac];
+  const prev = [...c.sessions].reverse().find(s=>s.counters?.us_bytes!=null);
+  if(parsed.counters&&prev){
+    const dt=(dayjs(ts).toDate()-dayjs(prev.ts).toDate())/1000;
+    if(dt>0){
+      const dUsB=parsed.counters.us_bytes-(prev.counters.us_bytes||0);
+      const dDsB=parsed.counters.ds_bytes-(prev.counters.ds_bytes||0);
+      parsed.counters.us_bps=Math.max(0,dUsB*8/dt);
+      parsed.counters.ds_bps=Math.max(0,dDsB*8/dt);
+    }
+  }
+  c.sessions.push(parsed); saveHFC(); drawAllCharts();
+  document.getElementById('paste').value='';
+  alert('✅ Datos procesados. Revisa los gráficos.');
+}
+
+function trySample(){
+  document.getElementById('paste').value=`BOGO-POLO-H-02-CS100G#show cable modem fc:77:7b:75:57:a0 verbose
+Upstream SNR (dB)                                :36.1            37.4            39.1
+Received Power (dBmV)                            :14.2            13.5            14.0
+Reported Transmit Power (dBmV)                   :45.5            44.2            43.5
+Timing Offset                                    :1884
+Total US Throughput                              :25 kbits/sec,13 packets/sec
+Total DS Throughput                              :394 kbits/sec,40 packets/sec
+Total Time Online                                :0 d, 21 h, 21 m, 37 s
+
+BOGO-POLO-H-02-CS100G#show interface qam 2/5/24 stat
+Interface qam 2/5 statistics
+  Channel 24
+      TotalBytes:250123516630020
+      UsedBytes :21976896216186
+
+BOGO-POLO-H-02-CS100G#show cable modem | include "2/5/24"
+3c58.5d39.0038 5.36.11.22      2/11.0/0*      2/5/24*      online(pt)  1844 14.2   1718   2    yes
+4070.0913.fcc2 5.36.6.126      2/10.1/0*      2/5/24*      online(pt)  2423 14.0   1943   4    yes`;
+}
+
+function parseAllHFC(raw,mac){
+  const out={any:false};
+  if(/Upstream SNR \(dB\)/i.test(raw)) Object.assign(out,parseVerbose(raw));
+  if(/Interface qam.*statistics/i.test(raw)) out.qam_stats=parseQAMStats(raw);
+  if(/Interface QAM Channel.*information/i.test(raw)) out.qam_info=parseQAMInfo(raw);
+  if(/MAC Address.*US.*DS.*Intf.*Intf/i.test(raw)) out.client_list=parseClientList(raw);
+  out.any=!!(out.up?.snr?.length||out.up?.rx?.length||out.qam_stats||out.qam_info||out.client_list);
+  return out;
+}
+function parseVerbose(t){
+  const res={up:{}};
+  res.up.snr=grabArr(t,/Upstream SNR \(dB\)\s*:\s*([^\n]+)/i);
+  res.up.rx =grabArr(t,/Received Power \(dBmV\)\s*:\s*([^\n]+)/i);
+  res.up.tx =grabArr(t,/Reported Transmit Power \(dBmV\)\s*:\s*([^\n]+)/i);
+  const to=/Timing Offset\s*:\s*(\d+)/i.exec(t); res.timing_offset=to?+to[1]:null;
+  const usTp=/Total US Throughput\s*:\s*([0-9.]+)\s*kbits\/sec/i.exec(t);
+  const dsTp=/Total DS Throughput\s*:\s*([0-9.]+)\s*kbits\/sec/i.exec(t);
+  res.us_kbps=usTp?+usTp[1]:null; res.ds_kbps=dsTp?+dsTp[1]:null;
+  const ol=/Total Time Online\s*:\s*(\d+)\s*d,\s*(\d+)\s*h,\s*(\d+)\s*m,\s*(\d+)\s*s/i.exec(t);
+  if(ol) res.online_s=(+ol[1])*86400+(+ol[2])*3600+(+ol[3])*60+(+ol[4]);
+  return res;
+}
+function parseQAMStats(t){
+  const totalB=/TotalBytes:\s*(\d+)/i.exec(t);
+  const usedB=/UsedBytes\s*:\s*(\d+)/i.exec(t);
+  const ch=/Channel\s+(\d+)/i.exec(t);
+  return{channel:ch?+ch[1]:null,total_bytes:totalB?+totalB[1]:null,used_bytes:usedB?+usedB[1]:null,
+    utilization:(totalB&&usedB)?+usedB[1]/+totalB[1]*100:null};
+}
+function parseQAMInfo(t){
+  const ch=/Interface QAM Channel\s+([\d\/]+)/i.exec(t);
+  const freq=/Frequency\s*:\s*(\d+)/i.exec(t);
+  const mod=/Modulation\s*:\s*(\w+)/i.exec(t);
+  const bc=/Broadcast packets\s*:\s*(\d+)/i.exec(t);
+  const uc=/Unicast packets\s*:\s*(\d+)/i.exec(t);
+  return{channel:ch?ch[1]:null,frequency:freq?+freq[1]:null,modulation:mod?mod[1]:null,
+    broadcast_packets:bc?+bc[1]:null,unicast_packets:uc?+uc[1]:null};
+}
+function parseClientList(t){
+  const clients=[];
+  t.split(/\n/).forEach(line=>{
+    const m=line.match(/([0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4})\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\d+)\s+([\-\d.]+|\*[\-\d.]+)/i);
+    if(m) clients.push({mac:m[1],ip:m[2],us_intf:m[3],ds_intf:m[4],status:m[5],sid:+m[6],rx_power:parseFloat(m[7].replace('*',''))});
+  });
+  return clients;
+}
+function grabArr(t,re){ const m=re.exec(t); if(!m) return []; return m[1].trim().split(/\s+/).map(x=>parseFloat(x)).filter(Number.isFinite); }
+
+// HFC Charts
+let hfcCharts={};
+const chartColors=['#0ea5e9','#06b6d4','#8b5cf6','#10b981','#f59e0b','#ef4444'];
+function clearHFCCharts(){ Object.values(hfcCharts).forEach(c=>c?.destroy()); hfcCharts={}; }
+
+function drawAllCharts(){
+  if(!currentMac) return;
+  const c=hfcState.clients[currentMac]; if(!c) return;
+  const sessions=c.sessions||[]; const labels=sessions.map(s=>s.ts);
+  clearHFCCharts();
+
+  function mkDS(key){
+    const series=[]; const maxLen=Math.max(...sessions.map(s=>(s.up&&s.up[key])?s.up[key].length:0),0);
+    for(let i=0;i<maxLen;i++){
+      series.push({label:`${key.toUpperCase()} Canal ${i+1}`,
+        data:sessions.map(s=>s.up?.[key]?.[i]??null),
+        borderColor:chartColors[i%chartColors.length],backgroundColor:chartColors[i%chartColors.length]+'20',
+        borderWidth:2,tension:.4,spanGaps:true,pointRadius:3});
+    }
+    return series;
+  }
+
+  const opts={responsive:true,plugins:{legend:{display:true,position:'top',labels:{usePointStyle:true,padding:12,font:{family:'Inter',size:11}}}},
+    scales:{x:{grid:{color:'#e2e8f0'},ticks:{font:{family:'Inter',size:10}}},y:{grid:{color:'#e2e8f0'},ticks:{font:{family:'Inter',size:10}}}}};
+
+  function mkChart(id,datasets,yTitle,extraOpts={}){
+    const ctx=document.getElementById(id)?.getContext('2d'); if(!ctx) return null;
+    return new Chart(ctx,{type:'line',data:{labels,datasets},options:{...opts,...extraOpts,scales:{...opts.scales,y:{...opts.scales.y,title:{display:true,text:yTitle,font:{family:'Inter',weight:'600'}}}}}});
+  }
+
+  hfcCharts.snr = mkChart('chartSNR',mkDS('snr'),'SNR (dB)');
+  hfcCharts.rx  = mkChart('chartRx',mkDS('rx'),'RX Power (dBmV)');
+  hfcCharts.tx  = mkChart('chartTx',mkDS('tx'),'TX Power (dBmV)');
+  hfcCharts.to  = mkChart('chartTO',[{label:'Timing Offset',data:sessions.map(s=>s.timing_offset??null),borderColor:'#f59e0b',backgroundColor:'#f59e0b20',borderWidth:2,tension:.4,spanGaps:true,pointRadius:3}],'Timing Offset');
+  hfcCharts.us  = mkChart('chartUS',[{label:'Upstream (kbps)',data:sessions.map(s=>s.us_kbps??null),borderColor:'#10b981',backgroundColor:'#10b98120',borderWidth:2,tension:.4,spanGaps:true,pointRadius:3}],'US Throughput (kbps)');
+  hfcCharts.ds  = mkChart('chartDS',[{label:'Downstream (kbps)',data:sessions.map(s=>s.ds_kbps??null),borderColor:'#0ea5e9',backgroundColor:'#0ea5e920',borderWidth:2,tension:.4,spanGaps:true,pointRadius:3}],'DS Throughput (kbps)');
+  hfcCharts.qb  = mkChart('chartQAMBytes',[
+    {label:'Utilización %',data:sessions.map(s=>s.qam_stats?.utilization??null),borderColor:'#ef4444',backgroundColor:'#ef444420',borderWidth:2,tension:.4,spanGaps:true,pointRadius:3}
+  ],'QAM Utilización %');
+  hfcCharts.cc  = mkChart('chartClientCount',[{label:'Clientes Conectados',data:sessions.map(s=>s.client_list?.length??null),borderColor:'#10b981',backgroundColor:'#10b98115',borderWidth:2,tension:.4,spanGaps:true,pointRadius:3,fill:true}],'N° Clientes');
+}
+
+// =====================================================================
+//  ███████ ████████ ████████  ██████
+//  ██         ██       ██    ██    ██
+//  █████      ██       ██    ██    ██
+//  ██         ██       ██    ██    ██
+//  ██         ██       ██     ██████
+// =====================================================================
+const FTTO_KEY = 'ftto_toolkit_v1';
+let fttoState = loadFTTO();
+let currentEnlace = '';
+
+function loadFTTO(){ try{ return JSON.parse(localStorage.getItem(FTTO_KEY))||{clients:{}}; }catch{ return {clients:{}} } }
+function saveFTTO(){ localStorage.setItem(FTTO_KEY, JSON.stringify(fttoState)); renderFTTOList(); }
+
+// ---- OLT Data ----
+const OLT_CFG = {
+  huawei_gpon:{
+    name:'Huawei GPON OLT', icon:'🔵',
+    commands(d){
+      const ref=`${d.rack}/${d.slot}/${d.puerto} ${d.onu}`;
+      const iface=`${d.rack}/${d.slot}`;
+      const s8=(d.serial||'').slice(-8).toUpperCase()||'<SERIAL8>';
+      return [
+        {title:'🔍 Buscar Equipo',cmds:[
+          `display ont info by-sn ${s8}`,
+          `display current-configuration | include ${d.enlace||'<ENLACE>'}`,
+          `display mac-address all | include ${d.mac||'<MAC>'}`,
+          `display ont autofind all`,
+          `display ont load state ${d.rack||'<R>'}/${d.slot||'<S>'}/${d.puerto||'<P>'}`,
+        ]},
+        {title:'📋 Validar Configuración',cmds:[
+          `display current-configuration ont ${ref}`,
+          `display ont profile ${d.rack||'<R>'} ${d.slot||'<S>'} ${d.puerto||'<P>'} ${d.onu||'<O>'}`,
+          `display ont info option run-state ${ref}`,
+          `display mac-address port ${d.rack||'<R>'}/${d.slot||'<S>'}/${d.puerto||'<P>'} ont ${d.onu||'<O>'}`,
+          `display ont wan-info ${iface} ${d.puerto||'<P>'} ${d.onu||'<O>'}`,
+          `display ont wlan-info ${d.rack||'<R>'}/${d.slot||'<S>'}/${d.puerto||'<P>'} ${d.onu||'<O>'}`,
+          `display service-port port ${d.rack||'<R>'}/${d.slot||'<S>'}/${d.puerto||'<P>'} ont ${d.onu||'<O>'}`,
+          `display service-port ${d.sp||'<SP>'}`,
+          `display current-configuration service-port ${d.sp||'<SP>'}`,
+        ]},
+        {title:'📡 Potencias Ópticas (modo config)',cmds:[
+          `config`,
+          `interface gpon ${iface}`,
+          `display ont optical-info ${d.puerto||'<P>'} ${d.onu||'<O>'}`,
+          `display ont register-info ${d.puerto||'<P>'} ${d.onu||'<O>'}`,
+          `display ont alarm-state ${d.puerto||'<P>'} ${d.onu||'<O>'}`,
+          `display ont port state ${d.puerto||'<P>'} ${d.onu||'<O>'} eth-port all`,
+          `display ont port state ${d.puerto||'<P>'} ${d.onu||'<O>'} pots-port all`,
+          `quit`,
+        ]},
+        {title:'⚠️ Alarmas / Offline',cmds:[
+          `display ont info summary ${d.rack||'<R>'}/${d.slot||'<S>'}/${d.puerto||'<P>'} | include offline`,
+          `display ont info summary ${d.rack||'<R>'}/${d.slot||'<S>'}/${d.puerto||'<P>'} | include LO`,
+          `display alarm history alarmparameter ${ref} list`,
+          `display ont info option all ${ref}`,
+          `display ont info ${d.puerto||'<P>'} ${d.onu||'<O>'}`,
+          `display ont optical-info ${d.puerto||'<P>'} all`,
+        ]},
+        {title:'🔄 Reset ONT desde Red',cmds:[
+          `config`,`interface gpon ${iface}`,`ont reset ${d.puerto||'<P>'}`,`${d.onu||'<O>'}`,`Y`,`quit`,
+        ]},
+      ];
+    }
+  },
+  zte_gpon:{
+    name:'ZTE GPON C600', icon:'🟢',
+    commands(d){
+      const r=d.rack||'1',s=d.slot||'1',p=d.puerto||'10',o=d.onu||'1';
+      const onu=`gpon_onu-${r}/${s}/${p}:${o}`;
+      const olt=`gpon_olt-${r}/${s}/${p}`;
+      const vp=`vport-${r}/${s}/${p}.${o}:${o}`;
+      return [
+        {title:'🔍 Buscar Equipo',cmds:[
+          `show gpon onu by sn ${d.serial||'<SERIAL>'}`,
+          `show running-config | inc ${d.enlace||'<ENLACE>'}`,
+          `show running-config | begin ${d.enlace||'<ENLACE>'}`,
+          `show pon onu uncfg`,
+        ]},
+        {title:'📋 Validar Configuración',cmds:[
+          `sh running-config-interface ${onu}`,
+          `show running-config-interface ${vp}`,
+          `show gpon onu baseinfo ${olt} ${o}`,
+          `show gpon onu state ${olt} ${o}`,
+          `show gpon onu detail-info ${onu}`,
+          `sh interface ${onu}`,
+        ]},
+        {title:'📡 Potencias Ópticas',cmds:[
+          `sh pon power attenuation ${onu}`,
+          `show gpon remote-onu interface pon ${onu}`,
+          `sh pon power onu-rx ${onu}`,
+          `show pon power onu-rx ${olt}`,
+        ]},
+        {title:'🔗 Capa 2 / Puertos LAN',cmds:[
+          `show mac interface ${vp}`,
+          `show gpon remote-onu interface eth ${onu}`,
+          `show gpon remote-onu mac ${onu} ethuni eth_0/1`,
+          `show gpon remote-onu voip-linestatus ${onu}`,
+        ]},
+        {title:'⚠️ Alarmas / Estado',cmds:[
+          `show gpon onu state ${olt} LOS`,
+          `show gpon onu state ${olt}`,
+          `show pon onu information ${onu}`,
+          `show pon power onu-rx ${olt}`,
+        ]},
+        {title:'🔄 Reset ONT',cmds:[
+          `config t`,`interface ${onu}`,`reset`,
+        ]},
+        {title:'🔄 Sobreescribir Serial (cambio ONT)',cmds:[
+          `config t`,
+          `interface ${onu}`,
+          `auth-id sn ${d.serial||'ZTEGCF5C7654'}`,
+          `end`,
+        ]},
+      ];
+    }
+  },
+  alcatel:{
+    name:'Alcatel OLT', icon:'🔴',
+    commands(d){
+      const puerto=d.puerto?`${d.rack||'1'}/${d.slot||'1'}/${d.puerto}`:'<PUERTO>';
+      const vlan=d.vlan||'<VLAN>';
+      const sId=d.sp||'<SERVICE-ID>';
+      const stp=d.stp||'<STP>';
+      const enlace=d.enlace||'<ENLACE>';
+      return [
+        {title:'🔍 Buscar por Enlace/Puerto',cmds:[
+          `show port description | match ${enlace}`,
+          `show service service-using | match ${enlace}`,
+          `show service sap-using | match ${puerto}`,
+        ]},
+        {title:'📋 Validar Servicio',cmds:[
+          `show port ${puerto}`,
+          `show service sap-using sap ${puerto}:${vlan}`,
+          `show service fdb-mac | match ${vlan}`,
+          `show service id ${sId} base`,
+          `show service sdp ${stp} detail`,
+        ]},
+        {title:'🔗 Estabilidad',cmds:[
+          `oam sdp-ping ${stp} count 10`,
+        ]},
+        {title:'🔎 Rastrear Equipo (MAC)',cmds:[
+          `show service fdb-mac ${d.mac||'<MAC>'}`,
+          `show service sap-using sap ${puerto}:${vlan}`,
+          `show service id ${sId} base`,
+        ]},
+      ];
+    }
+  },
+  nokia:{
+    name:'Nokia OLT', icon:'🟡',
+    commands(d){
+      const nr=d.f_nokia_ref||`${d.rack||'1'}/${d.slot||'1'}/${d.onu||'1'}/${d.puerto||'1'}/${d.onu||'1'}`;
+      const nf=d.f_nokia_full||`${nr}/14/1`;
+      const base=nr.split('/').slice(0,4).join('/');
+      return [
+        {title:'🔍 Buscar por Serial',cmds:[
+          `show equipment ont index sn:${d.serial||'<SERIAL>'}`,
+        ]},
+        {title:'📋 Validar Servicio',cmds:[
+          `info configure equipment ont interface ${nr} detail`,
+          `show equipment ont optics ${nr}`,
+          `show interface port ont:${nr}`,
+          `show vlan bridge-port-fdb ${nf}`,
+          `info configure bridge port ${nf}`,
+        ]},
+        {title:'📡 Potencias / Estado',cmds:[
+          `show equipment ont optics ${nr}`,
+          `show equipment ont status pon ${base}`,
+          `show equipment ont optics | match exact:${base}`,
+        ]},
+        {title:'⚡ QoS / Velocidad',cmds:[
+          `info configure qos interface ${nf}`,
+          `info configure qos interface ont:${nr}`,
+          `configure qos interface ont:${nr} queue 1 shaper-profile name:?`,
+          `configure qos interface ${nf} upstream-queue 1 bandwidth-profile name:?`,
+        ]},
+        {title:'🔗 Bridge Config',cmds:[
+          `configure bridge port ${nf} max-unicast-mac 10`,
+          `configure bridge port ${nf} vlan-id 201 in-qos-prof-name name:Default_TC1`,
+          `configure bridge port ${nf} pvid 201 default-priority 0`,
+        ]},
+      ];
+    }
+  },
+  zte_p2p:{
+    name:'ZTE P2P C600', icon:'🟢',
+    commands(d){
+      const gei=`gei-${d.rack||'1'}/${d.slot||'9'}/${d.puerto||'8'}`;
+      return [
+        {title:'🔍 Buscar por Enlace',cmds:[
+          `sh running-config | inc ${d.enlace||'<ENLACE>'}`,
+          `sh running-config | begin ${d.enlace||'<ENLACE>'}`,
+        ]},
+        {title:'📋 Validar Puerto',cmds:[
+          `show running-config-interface ${gei}`,
+          `show mac interface ${gei}`,
+          `show interface ${gei}`,
+          `show interface port-status ${gei}`,
+        ]},
+        {title:'📡 Potencias Ópticas',cmds:[
+          `show optical-module-info ${gei}`,
+          `show optical-module-plug-record ${gei}`,
+        ]},
+      ];
+    }
+  },
+  huawei_p2p:{
+    name:'Huawei P2P OLT', icon:'🔵',
+    commands(d){
+      const port=`${d.rack||'0'}/${d.slot||'13'}/${d.puerto||'35'}`;
+      return [
+        {title:'🔍 Buscar',cmds:[
+          `display mac-address all | include ${d.mac||'<MAC>'}`,
+          `display current-configuration | include ${d.enlace||'<ENLACE>'}`,
+        ]},
+        {title:'📋 Validar Puerto',cmds:[
+          `display service-port ${d.sp||'<SP>'}`,
+          `display current-configuration port ${port}`,
+          `display service-port port ${port}`,
+          `display mac-address port ${port}`,
+          `display alarm history alarmparameter ${port} list`,
+        ]},
+        {title:'📡 Potencias (modo config)',cmds:[
+          `config`,
+          `interface eth ${d.rack||'0'}/${d.slot||'13'}`,
+          `display port ddm-info ${d.puerto||'35'}`,
+          `display port state ${d.puerto||'35'}`,
+          `display port traffic ${d.puerto||'35'}`,
+          `display port opticstate ${d.puerto||'35'}`,
+          `quit`,
+        ]},
+      ];
+    }
+  },
+  metro_huawei:{
+    name:'Metro Ethernet Huawei (NGW)', icon:'🔵',
+    commands(d){
+      return [
+        {title:'🔗 Validaciones Metro Huawei',cmds:[
+          `ssh gestion@+<nombre-OLT>`,
+          `display ip routing-table vpn-instance internet ${d.ipwan||'<IP_WAN>'}`,
+          `display current-configuration configuration route-static | inc ${d.ipwan||'<IP_WAN>'}`,
+          `dis current-configuration interface ${d.iface||'<INTERFAZ>'}`,
+          `display interface brief | include ${d.iface||'<INTERFAZ>'}`,
+          `ping -vpn-instance internet ${d.ipwan||'<IP_WAN>'}`,
+          `ping -c 20 -vpn-instance internet ${d.ipwan||'<IP_WAN>'}`,
+          `display arp network ${d.ipwan||'<IP_WAN>'}`,
+          `telnet vpn-instance internet ${d.ipwan||'<IP_WAN>'}`,
+        ]},
+      ];
+    }
+  },
+  metro_cisco:{
+    name:'Metro Ethernet Cisco (ASR A9K)', icon:'🌐',
+    commands(d){
+      return [
+        {title:'🔗 Validaciones Metro Cisco',cmds:[
+          `ssh <nombre-OLT>`,
+          `show ip rou vrf pymes-internet ${d.ipwan||'<IP_WAN>'}`,
+          `show run router static vrf pymes-internet | i ${d.ipwan||'<IP_WAN>'}`,
+          `show run interface | inc ${d.iface||'<INTERFAZ>'}`,
+          `ping vrf pymes-internet ${d.ipwan||'<IP_WAN>'}`,
+          `ping vrf pymes-internet ${d.ipwan||'<IP_WAN>'} co 1500`,
+          `show arp vrf pymes-internet ${d.ipwan||'<IP_WAN>'}`,
+          `telnet vrf pymes-internet ${d.ipwan||'<IP_WAN>'}`,
+        ]},
+      ];
+    }
+  },
+};
+
+// ---- CPE/Router Data ----
+const CPE_CFG = {
+  none:null,
+  ma5675:{
+    name:'Huawei MA5675', icon:'🔵', type:'web',
+    creds:[{user:'telecomadmin',pass:['Cl4r0@dm1n','admintelecom'],proto:'IP Válida (browser)'}],
+    services:'Internet + WiFi + Telefonía Básica',
+    nav:[
+      {d:'Equipos Conectados',p:'Status → User Device Information'},
+      {d:'Negociación Puertos',p:'Status → Eth Port Information'},
+      {d:'Info Básica Equipo',p:'Status → Device Information'},
+      {d:'Estado Telefonía',p:'Status → VoIP Information'},
+      {d:'Configuración WAN',p:'WAN → WAN Configuration'},
+      {d:'Puerta Enlace DHCP',p:'LAN → LAN Host Configuration'},
+      {d:'IP Válida Configurada',p:'LAN → LAN Public-Network Host'},
+      {d:'Configuración DHCP',p:'LAN → DHCP Server Configuration'},
+      {d:'WiFi',p:'WLAN → WLAN Basic Configuration'},
+      {d:'Firewall',p:'Security → Firewall Level Configuration'},
+      {d:'Listas Blancas',p:'Security → IP Filter Configuration'},
+      {d:'Protocolos Conexión',p:'Security → ONT Access Control Configuration'},
+      {d:'DMZ /30',p:'Forward Rules → DMZ Configuration'},
+      {d:'Forwarding (PAT)',p:'Forward Rules → Port Mapping Configuration'},
+      {d:'Telefonía SIP',p:'Voice → VoIP Basic Configuration'},
+      {d:'Reiniciar',p:'System Tools → Reboot'},
+    ]
+  },
+  eg8245ws:{
+    name:'Huawei EG8245WS / EG8245W5', icon:'🔵', type:'web',
+    creds:[{user:'admin@claro',pass:['Gp0n2019CL4R0!'],proto:'IP Válida (browser)'}],
+    services:'Internet + WiFi + Telefonía Básica',
+    nav:[
+      {d:'Equipos Conectados',p:'Home Page → Wired devices'},
+      {d:'Negociación Puertos',p:'System Information → Eth Port'},
+      {d:'Info Básica',p:'System Information → Device'},
+      {d:'Estado Telefonía',p:'System Information → VoIP'},
+      {d:'Configuración WAN',p:'Advanced → WAN Configuration'},
+      {d:'Puerta Enlace DHCP',p:'Advanced → LAN → LAN Host'},
+      {d:'IP Válida Configurada',p:'Advanced → LAN → LAN Public-Network Host'},
+      {d:'DHCP',p:'Advanced → LAN → DHCP Server Configuration'},
+      {d:'WiFi',p:'Advanced → WLAN'},
+      {d:'Firewall',p:'Advanced → Firewall Level'},
+      {d:'Listas Blancas',p:'Advanced → IPv4 Filtering'},
+      {d:'DMZ /30',p:'Advanced → Forward Rules → DMZ Function'},
+      {d:'Forwarding',p:'Forward Rules → Port Mapping Configuration'},
+      {d:'Telefonía',p:'Advanced → Voice → VoIP Basic Configuration'},
+      {d:'Reiniciar',p:'Advanced → Maintenance Diagno → Reboot'},
+    ]
+  },
+  hg8010h:{
+    name:'Huawei HG8010H (ONT)', icon:'🔵', type:'web',
+    creds:[{user:'telecomadmin',pass:['Cl4r0@dm1n','admintelecom'],proto:'IP Válida (browser)'}],
+    services:'Acceso solo — ONT bridge',
+    nav:[
+      {d:'Estado dispositivo',p:'Status → Device Information'},
+      {d:'Potencias ópticas',p:'Status → PON Information'},
+    ]
+  },
+  zte_f680:{
+    name:'ZTE F680', icon:'🟢', type:'web',
+    creds:[{user:'admin@claro',pass:['Gp0n2019CL4R0!','Gpon2016CLARO!','TmX85col'],proto:'IP Válida (browser)'}],
+    services:'Internet + WiFi + Telefonía Básica',
+    nav:[
+      {d:'Equipos Conectados',p:'Network → LAN → DHCP Server'},
+      {d:'Negociación Puertos',p:'Status → User Interface → Ethernet'},
+      {d:'Info Básica',p:'Status → Device Information'},
+      {d:'Estado Telefonía',p:'Status → VoIP Status'},
+      {d:'Config WAN',p:'Network → WAN → WAN Connection'},
+      {d:'DHCP',p:'Network → LAN → DHCP Server - DHCP Start IP'},
+      {d:'IP Válida',p:'Network → LAN → DHCP Server - Enable Second IP'},
+      {d:'WiFi',p:'Network → WLAN Radio2.4G → Basic'},
+      {d:'Firewall',p:'Security → Firewall'},
+      {d:'Listas Blancas',p:'Security → IP Filter'},
+      {d:'DMZ /30',p:'Application → NAT → DMZ Host'},
+      {d:'Forwarding',p:'Application → NAT → Port Forwarding'},
+      {d:'Telefonía',p:'Application → VoIP → SIP Accounts'},
+      {d:'Reiniciar',p:'Administration → System Management'},
+    ]
+  },
+  zte_f660:{
+    name:'ZTE F660', icon:'🟢', type:'web',
+    creds:[{user:'admin',pass:['Gpon2016CLARO!','TmX85col'],proto:'IP Válida (browser)'}],
+    services:'Internet + WiFi + Telefonía Básica',
+    nav:[
+      {d:'Equipos Conectados',p:'Network → LAN → DHCP Server'},
+      {d:'Info Básica',p:'Status → Device Information'},
+      {d:'Estado Telefonía',p:'Status → VoIP Status'},
+      {d:'Config WAN',p:'Network → WAN → WAN Connection'},
+      {d:'WiFi',p:'Network → WLAN → Basic'},
+      {d:'Telefonía',p:'Application → VoIP → SIP Accounts'},
+      {d:'Reiniciar',p:'Administration → System Management'},
+    ]
+  },
+  gaoke_nnf:{
+    name:'Gaoke N-NF / MG600N', icon:'🟠', type:'cli',
+    creds:[{user:'admin / admin@claro',pass:['oN6,%jlf-<+{mtU','n3wcl13nt3s*','TmX85col','admin'],proto:'ssh + IP WAN -l admin | telnet + IP WAN'}],
+    services:'Internet + WiFi + Telefonía Básica',
+    cmd_groups:[
+      {title:'🌐 Comandos Internet',cmds:[
+        'show uptime','show cpu','show ip','show memory','show port-status',
+        'show qos basic-settings','show route','show version','show serialnum',
+        'show arp','show nat-connect','show net-interface','show wan',
+        'show lan','show wlan','show data-advance','show attack-defense',
+        'show snmp','show static-route ipv4','show port media-type','show qos-wifi',
+        'traceroute <destino>','ping <destino>','ping, <5>, <8.8.8.8>, <cantidad>',
+      ]},
+      {title:'📞 Comandos Telefonía',cmds:[
+        'show uptime','show cpu','show memory','show route','show version',
+        'show ip','show port-status','show qos basic-settings','show activecall',
+        'show codec','show dsp','show local-pots','show pots-status',
+        'show sip','show sipu','show sipadvance','show digit','show target','show lan',
+      ]},
+      {title:'⚙️ Configuración / NAT-PAT',cmds:[
+        'set dsp','set port media-type','set wlan',
+        'dmz rule add','dmz rule delete','dmz rule modify','dmz show',
+        'pat rule add','pat rule delete','pat rule modify','pat show',
+      ]},
+    ]
+  },
+  gaoke_w:{
+    name:'Gaoke W / MG600W', icon:'🟠', type:'cli',
+    creds:[{user:'admin / admin@claro',pass:['oN6,%jlf-<+{mtU','n3wcl13nt3s*','TmX85col','admin','2013)(&^%$@telnet'],proto:'ssh + IP WAN -l admin | telnet + IP WAN'}],
+    services:'Internet + WiFi + Telefonía Básica',
+    cmd_groups:[
+      {title:'🌐 Comandos Internet',cmds:[
+        'show up','show vlan','show ip','show eth','show qos','show dns',
+        'show rou','show dhcp ser','show wifi','show arp','show nat-connect',
+        'show nat-server','show nat-maxconnect','show memory','sh mssmode',
+        'sh static-rout','sh firewall','show net-interface','show natmap',
+      ]},
+      {title:'📞 Comandos Telefonía',cmds:[
+        'show up','show vlan','show eth','sh mssmode','sh firewall','sh static-rout',
+        'show ip','show sipuser','show sip','show codec','show local-pots',
+        'show pots-status','show tos','show activecall','show dns','show qos',
+        'show sipadvanced','target',
+      ]},
+      {title:'⚙️ NAT-PAT',cmds:[
+        'add natmap','deleted natmap','add pat','del pat','modify pat',
+      ]},
+    ]
+  },
+  cisco:{
+    name:'Cisco (FTTO)', icon:'🌐', type:'cli',
+    creds:[{user:'gestion / Telmexuser',pass:['manager147','Telmex_Col'],proto:'telnet + IP WAN → en → ATT_equipo / Telmex080202'}],
+    services:'Internet + Telefonía IP',
+    cmd_groups:[
+      {title:'📋 Diagnóstico General',cmds:[
+        'show interfaces description','show ip interface brief','show processes cpu history',
+        'show running-config','show version | include uptime','show vlan-switch',
+        'show arp','show interfaces | include CRC','show interfaces status',
+        'show interfaces summary','show interfaces | include error','show inventory',
+        'show mac-address-table','show policy-map','show clock','show log',
+        'show ip dhcp pool','show ip dhcp binding','show ip accounting',
+      ]},
+      {title:'🔗 Conectividad y Trazas',cmds:[
+        'ping (destino) so (int origen) re 100',
+        'ping 8.8.8.8 source (puerta enlace) re 50',
+        'ping vrf pymes-internet (IP) source Vlan1 repeat 100',
+        'traceroute 8.8.8.8 sou vlan1',
+        'show ip cache flow | inc 8.8.8.8',
+        'telnet ip puerto / source vlan',
+        'show ip arp vrf (vrf-name)',
+      ]},
+      {title:'📊 Estadísticas / Limpieza',cmds:[
+        'clear counters','clear mac-address-table',
+        'show vlan-s','show run int vlan (x)',
+        'show run | inc ip nat',
+        'reload',
+      ]},
+    ]
+  },
+  huawei_ar:{
+    name:'Huawei AR', icon:'🔵', type:'cli',
+    creds:[{user:'gestion / admin@huawei.com',pass:['manager147','Telmex_Col'],proto:'telnet + IP WAN'}],
+    services:'Internet + Telefonía IP',
+    cmd_groups:[
+      {title:'📋 Diagnóstico General',cmds:[
+        'display cur int vlan','display ip int brief','display interface description',
+        'display current-configuration','display ver','display arp',
+        'display patch-information','display cpu-usage','display ip interface',
+        'dis cur | inc dhcp','display nat session all','display logbuffer',
+        'display version','display mac','display mac-address',
+        'display ipsec statistics ah / esp','display ip statistics','display ip policy',
+      ]},
+      {title:'🔗 Conectividad',cmds:[
+        'ping -a (puerta enlace) 8.8.8.8',
+        'ping -a (puerta de enlace) -c 50 8.8.8.8',
+        'ping -vpn-instance pymes-internet -a (gateway) 8.8.8.8',
+        'ping -a (origen) -c 10 (destino)',
+        'display int | inc nat',
+      ]},
+      {title:'📊 Interfaces / Puertos',cmds:[
+        'display vlan al','display int fas(x)',
+        'display mac-address interface Ethernet*/*',
+        'reboot',
+      ]},
+    ]
+  },
+  juniper:{
+    name:'Juniper', icon:'🟣', type:'cli',
+    creds:[{user:'gestion / Telmexuser',pass:['manager147','Telmex_Col'],proto:'telnet + IP WAN'}],
+    services:'Internet + Telefonía IP',
+    cmd_groups:[
+      {title:'📋 Diagnóstico',cmds:[
+        'show interfaces','show route','show arp','show version',
+        'show log messages','show bgp summary',
+        'ping (destino)','traceroute (destino)',
+      ]},
+    ]
+  },
+  huawei_iad:{
+    name:'Huawei IAD', icon:'🔵', type:'cli',
+    creds:[{user:'root',pass:['admin'],proto:'telnet + IP WAN (Consola/Hendrix)'}],
+    services:'Telefonía Básica',
+    cmd_groups:[
+      {title:'📋 Diagnóstico IAD',cmds:[
+        'display ver','display current-configuration','display arp',
+        'display ip interface brief','display logbuffer',
+      ]},
+    ]
+  },
+};
+
+// ---- Helper: get current FTTO data ----
+function getFData(){
+  return {
+    enlace: document.getElementById('f-enlace')?.value.trim()||'',
+    serial: document.getElementById('f-serial')?.value.trim()||'',
+    mac:    document.getElementById('f-mac')?.value.trim()||'',
+    alias:  document.getElementById('f-alias')?.value.trim()||'',
+    rack:   document.getElementById('f-rack')?.value.trim()||'',
+    slot:   document.getElementById('f-slot')?.value.trim()||'',
+    puerto: document.getElementById('f-puerto')?.value.trim()||'',
+    onu:    document.getElementById('f-onu')?.value.trim()||'',
+    sp:     document.getElementById('f-sp')?.value.trim()||'',
+    vlan:   document.getElementById('f-vlan')?.value.trim()||'',
+    ipwan:  document.getElementById('f-ipwan')?.value.trim()||'',
+    gw:     document.getElementById('f-gw')?.value.trim()||'',
+    mask:   document.getElementById('f-mask')?.value.trim()||'',
+    stp:    document.getElementById('f-stp')?.value.trim()||'',
+    olt_type: document.getElementById('f-olt')?.value||'huawei_gpon',
+    cpe_type: document.getElementById('f-cpe')?.value||'none',
+    f_nokia_ref: document.getElementById('f-nokia-ref')?.value.trim()||'',
+    f_nokia_full: document.getElementById('f-nokia-full')?.value.trim()||'',
+  };
+}
+
+function toggleNokiaFields(){
+  const olt=document.getElementById('f-olt')?.value;
+  const show=(olt==='nokia');
+  const nf=document.getElementById('nokia-fields');
+  if(nf) nf.style.display=show?'block':'none';
+}
+
+// ---- Render FTTO Commands ----
+function fttoRender(){
+  const d=getFData();
+  const panel=document.getElementById('ftto-cmds-panel');
+  if(!panel) return;
+  panel.innerHTML='';
+
+  const oltCfg=OLT_CFG[d.olt_type];
+  if(!oltCfg){ panel.innerHTML='<div class="muted">Selecciona un tipo de OLT.</div>'; return; }
+
+  // OLT Credentials header
+  const credDiv=document.createElement('div');
+  let credHtml='';
+  if(['huawei_gpon','huawei_p2p'].includes(d.olt_type)){
+    credHtml=`<div class="badge blue">Acceso: telnet + IP OLT</div> <div class="badge green">Usuario: NOC_CLARO</div> <div class="badge orange">Clave: Telmex_123</div> <div class="badge purple">Enable: enable</div>`;
+  } else if(d.olt_type==='alcatel'){
+    credHtml=`<div class="badge blue">Acceso: ssh + IP OLT</div> <div class="badge orange">Clave: G3st10n# (NOC Corporativo)</div>`;
+  } else {
+    credHtml=`<div class="badge blue">Acceso: ssh + IP OLT (Hendrix)</div>`;
+  }
+  credDiv.innerHTML=`<div style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px">${credHtml}</div>`;
+  panel.appendChild(credDiv);
+
+  // OLT title
+  const h=document.createElement('div');
+  h.innerHTML=`<div class="pill">${oltCfg.icon} ${oltCfg.name}</div>`;
+  panel.appendChild(h);
+
+  // OLT command blocks
+  const groups=oltCfg.commands(d);
+  groups.forEach(g=>{
+    panel.appendChild(fttoBlock(g.title, g.cmds));
+  });
+
+  // CPE section
+  const cpeCfg=CPE_CFG[d.cpe_type];
+  if(cpeCfg){
+    const sep=document.createElement('div');
+    sep.innerHTML=`<hr class="sep"><div class="pill">${cpeCfg.icon} ${cpeCfg.name}</div><div style="margin:6px 0 10px;font-size:12px;color:var(--text-secondary)">Servicios: ${cpeCfg.services}</div>`;
+    panel.appendChild(sep);
+
+    // Credentials
+    cpeCfg.creds.forEach(c=>{
+      const cd=document.createElement('div');
+      cd.className='help-section'; cd.style.marginBottom='10px';
+      const passes=Array.isArray(c.pass)?c.pass.join(' / '):c.pass;
+      cd.innerHTML=`<div class="help-title">🔐 Acceso: ${c.proto}</div>
+        <div class="help-content"><strong>Usuario:</strong> ${c.user}<br><strong>Contraseñas (intentar en orden):</strong> ${passes}</div>`;
+      panel.appendChild(cd);
+    });
+
+    if(cpeCfg.type==='web'){
+      // Navigation table
+      const navDiv=document.createElement('div');
+      navDiv.className='help-section success';
+      let rows=cpeCfg.nav.map(n=>`<tr><td>${n.d}</td><td>${n.p}</td></tr>`).join('');
+      navDiv.innerHTML=`<div class="help-title">🧭 Navegación Web del Router</div>
+        <table class="nav-table" style="margin-top:6px">${rows}</table>`;
+      panel.appendChild(navDiv);
+    } else {
+      // CLI command blocks
+      cpeCfg.cmd_groups.forEach(g=>{
+        panel.appendChild(fttoBlock(g.title, g.cmds));
+      });
+    }
+  }
+
+  // Copy all button
+  const copyBtn=document.createElement('div');
+  copyBtn.style.marginTop='12px';
+  copyBtn.innerHTML=`<button class="btn" onclick="fttocopAll()">📋 Copiar todos los comandos OLT</button>`;
+  panel.appendChild(copyBtn);
+}
+
+function fttoBlock(title, cmds){
+  const wrap=document.createElement('div'); wrap.className='cmd-group';
+  const h=document.createElement('h3'); h.textContent=title; wrap.appendChild(h);
+  cmds.forEach(line=>{
+    const pre=document.createElement('div'); pre.className='cmd'; pre.textContent=line;
+    pre.onclick=()=>copyText(line);
+    const hint=document.createElement('span'); hint.className='copy-hint'; hint.textContent='copiar';
+    pre.appendChild(hint); wrap.appendChild(pre);
+  });
+  return wrap;
+}
+
+function fttocopAll(){
+  const cmds=[...document.querySelectorAll('#ftto-cmds-panel .cmd')].map(x=>x.childNodes[0].nodeValue).join('\n');
+  copyText(cmds);
+}
+
+// ---- FTTO Save/Load ----
+function fttoSave(){
+  const d=getFData();
+  const key=d.enlace||d.serial||d.mac;
+  if(!key){ alert('Ingresa al menos Enlace, Serial o MAC para identificar el cliente'); return; }
+  currentEnlace=key;
+  if(!fttoState.clients[key]) fttoState.clients[key]={sessions:[]};
+  const c=fttoState.clients[key];
+  Object.assign(c,{enlace:d.enlace,serial:d.serial,mac:d.mac,alias:d.alias,
+    rack:d.rack,slot:d.slot,puerto:d.puerto,onu:d.onu,
+    sp:d.sp,vlan:d.vlan,ipwan:d.ipwan,gw:d.gw,mask:d.mask,stp:d.stp,
+    olt_type:d.olt_type,cpe_type:d.cpe_type,
+    nokia_ref:d.f_nokia_ref,nokia_full:d.f_nokia_full});
+  saveFTTO();
+  alert('✅ Cliente FTTO guardado');
+}
+
+function fttoExport(){
+  const blob=new Blob([JSON.stringify(fttoState,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=Object.assign(document.createElement('a'),{href:url,download:'ftto_db.json'});
+  a.click(); URL.revokeObjectURL(url);
+}
+
+function fttoImport(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='application/json';
+  inp.onchange=e=>{
+    const fr=new FileReader();
+    fr.onload=()=>{ try{ fttoState=JSON.parse(fr.result); saveFTTO(); alert('Importado'); }catch{ alert('JSON inválido'); } };
+    fr.readAsText(e.target.files[0]);
+  };
+  inp.click();
+}
+
+function fttoRemove(){
+  if(!currentEnlace) return alert('Selecciona un cliente');
+  if(confirm('¿Eliminar cliente FTTO y su historial?')){ delete fttoState.clients[currentEnlace]; currentEnlace=''; saveFTTO(); drawFTTOCharts(); }
+}
+
+function fttoNuke(){
+  if(confirm('¿Borrar TODOS los datos FTTO?')){ localStorage.removeItem(FTTO_KEY); fttoState=loadFTTO(); currentEnlace=''; renderFTTOList(); drawFTTOCharts(); }
+}
+
+function renderFTTOList(){
+  const box=document.getElementById('ftto-list'); if(!box) return; box.innerHTML='';
+  const entries=Object.entries(fttoState.clients);
+  if(!entries.length){ box.innerHTML='<div class="muted">🔍 No hay clientes FTTO guardados.</div>'; return; }
+  entries.forEach(([key,c])=>{
+    const div=document.createElement('div'); div.className='item';
+    const olt=OLT_CFG[c.olt_type]?.name||c.olt_type||'OLT';
+    const cpe=CPE_CFG[c.cpe_type]?.name||'';
+    const left=document.createElement('div');
+    left.innerHTML=`<div><b>${escapeHtml(c.enlace||key)}</b>${c.alias?' · '+escapeHtml(c.alias):''}</div>
+      <small>${c.rack||''}/${c.slot||''}/${c.puerto||''} ONU:${c.onu||''} · ${olt}${cpe?' · '+cpe:''} · 📊 ${c.sessions.length} mediciones</small>`;
+    const btn=document.createElement('button'); btn.className='btn sm'; btn.textContent='📌';
+    btn.onclick=()=>{
+      currentEnlace=key;
+      ['f-enlace','f-serial','f-mac','f-alias','f-rack','f-slot','f-puerto','f-onu','f-sp','f-vlan','f-ipwan','f-gw','f-mask','f-stp'].forEach(id=>{
+        const field=id.replace('f-','').replace('-','_');
+        const el=document.getElementById(id);
+        if(el) el.value=c[field]||'';
+      });
+      document.getElementById('f-olt').value=c.olt_type||'huawei_gpon';
+      document.getElementById('f-cpe').value=c.cpe_type||'none';
+      if(c.nokia_ref) document.getElementById('f-nokia-ref').value=c.nokia_ref;
+      if(c.nokia_full) document.getElementById('f-nokia-full').value=c.nokia_full;
+      toggleNokiaFields(); fttoRender(); drawFTTOCharts();
+    };
+    div.appendChild(left); div.appendChild(btn); box.appendChild(div);
+  });
+}
+
+// ---- FTTO Ingest & Parser ----
+function fttoIngest(){
+  const key=currentEnlace||(getFData().enlace||getFData().serial||getFData().mac);
+  if(!key) return alert('⚠️ Guarda primero el cliente o ingresa enlace/serial');
+  const raw=document.getElementById('f-paste')?.value||'';
+  if(!raw.trim()) return alert('⚠️ Pega la salida del equipo');
+  const ts=dayjs().format('YYYY-MM-DD HH:mm:ss');
+  const parsed=parseFTTOOutput(raw);
+  if(!parsed.any){ alert('❌ No se detectaron potencias dBm. Asegúrate de pegar la salida de comandos de potencia.'); return; }
+  parsed.ts=ts;
+  if(!fttoState.clients[key]) fttoState.clients[key]={sessions:[],enlace:key,olt_type:'huawei_gpon'};
+  fttoState.clients[key].sessions.push(parsed);
+  saveFTTO(); drawFTTOCharts();
+  document.getElementById('f-paste').value='';
+  alert('✅ Datos dBm registrados. Revisa los gráficos.');
+}
+
+function parseFTTOOutput(raw){
+  const out={any:false};
+  // Huawei OLT optical info
+  let m;
+  m=/ONU Rx optical power\(dBm\)\s*:\s*([\-\d.]+)/i.exec(raw);
+  if(m){ out.ont_rx=parseFloat(m[1]); out.any=true; }
+  m=/OLT Rx optical power\(dBm\)\s*:\s*([\-\d.]+)/i.exec(raw);
+  if(m){ out.olt_rx=parseFloat(m[1]); out.any=true; }
+  // ZTE pon power
+  m=/OLT\s+Rx\s+Power\(dBm\)\s*:\s*([\-\d.]+)/i.exec(raw);
+  if(m&&!out.olt_rx){ out.olt_rx=parseFloat(m[1]); out.any=true; }
+  m=/ONU\s+Rx\s+Power\(dBm\)\s*:\s*([\-\d.]+)/i.exec(raw);
+  if(m&&!out.ont_rx){ out.ont_rx=parseFloat(m[1]); out.any=true; }
+  // ZTE gpon remote-onu interface pon (RXPower pattern)
+  m=/RXPower\s*\(dBm\)\s*:\s*([\-\d.]+)/i.exec(raw);
+  if(m&&!out.ont_rx){ out.ont_rx=parseFloat(m[1]); out.any=true; }
+  // Nokia ont optics
+  m=/ont-optical-power-rx\s*:\s*([\-\d.]+)/i.exec(raw);
+  if(m){ out.ont_rx=parseFloat(m[1]); out.any=true; }
+  m=/ont-optical-power-tx\s*:\s*([\-\d.]+)/i.exec(raw);
+  if(m){ out.olt_rx=parseFloat(m[1]); out.any=true; }
+  // Generic dBm
+  if(!out.any){
+    const dBmMatches=[...raw.matchAll(/([\-\d.]+)\s*dBm/gi)];
+    if(dBmMatches.length>=1){ out.ont_rx=parseFloat(dBmMatches[0][1]); out.any=true; }
+    if(dBmMatches.length>=2){ out.olt_rx=parseFloat(dBmMatches[1][1]); }
+  }
+  return out;
+}
+
+function fttoSample(){
+  document.getElementById('f-paste').value=`OLT# display ont optical-info 15 70
+  -----------------------------------------------------------------------------
+  F/S/P                : 0/1/15
+  ONT-ID               : 70
+  OLT Rx optical power (dBm)    : -17.68
+  ONU Rx optical power (dBm)    : -18.23
+  OLT Tx optical power (dBm)    : 2.35
+  ONT Tx optical power (dBm)    : 2.12
+  Temperature (C)               : 50
+  Voltage (V)                   : 3.28
+  Bias Current (mA)             : 8
+  -----------------------------------------------------------------------------`;
+}
+
+// ---- FTTO Charts ----
+let fttoCharts={};
+function drawFTTOCharts(){
+  if(!currentEnlace) return;
+  const c=fttoState.clients[currentEnlace]; if(!c) return;
+  const sessions=c.sessions||[];
+  const labels=sessions.map(s=>s.ts);
+  Object.values(fttoCharts).forEach(ch=>ch?.destroy()); fttoCharts={};
+
+  const OPTIMAL_ONT={min:-15,max:-8};
+  const OPTIMAL_OLT={min:-20,max:-10};
+  const chartOptsFTTO={responsive:true,plugins:{legend:{display:true,position:'top',labels:{usePointStyle:true,padding:12,font:{family:'Inter',size:11}}}},
+    scales:{x:{grid:{color:'#e2e8f0'},ticks:{font:{family:'Inter',size:10}}},y:{grid:{color:'#e2e8f0'},ticks:{font:{family:'Inter',size:10}}}}};
+
+  const ctxONT=document.getElementById('chartFONTRx')?.getContext('2d');
+  if(ctxONT){
+    fttoCharts.ont=new Chart(ctxONT,{type:'line',data:{labels,datasets:[
+      {label:'ONT Rx Power (dBm)',data:sessions.map(s=>s.ont_rx??null),borderColor:'#10b981',backgroundColor:'#10b98115',borderWidth:2,tension:.4,spanGaps:true,pointRadius:4,fill:false},
+    ]},options:{...chartOptsFTTO,plugins:{...chartOptsFTTO.plugins,annotation:{annotations:{}}},
+      scales:{...chartOptsFTTO.scales,y:{...chartOptsFTTO.scales.y,
+        title:{display:true,text:'ONT Rx Power (dBm)',font:{family:'Inter',weight:'600'}},
+        suggestedMin:-30,suggestedMax:0}}}});
+  }
+
+  const ctxOLT=document.getElementById('chartFOLTRx')?.getContext('2d');
+  if(ctxOLT){
+    fttoCharts.olt=new Chart(ctxOLT,{type:'line',data:{labels,datasets:[
+      {label:'OLT Rx Power (dBm)',data:sessions.map(s=>s.olt_rx??null),borderColor:'#0ea5e9',backgroundColor:'#0ea5e915',borderWidth:2,tension:.4,spanGaps:true,pointRadius:4,fill:false},
+    ]},options:{...chartOptsFTTO,scales:{...chartOptsFTTO.scales,y:{...chartOptsFTTO.scales.y,
+      title:{display:true,text:'OLT Rx Power (dBm)',font:{family:'Inter',weight:'600'}},
+      suggestedMin:-35,suggestedMax:5}}}});
+  }
+}
+
+// ---- PE Validations Renderer ----
+function renderPE(){
+  const panel=document.getElementById('pe-cmds-panel'); if(!panel) return;
+  const ipv=document.getElementById('pe-ipvalida')?.value.trim()||'<IP_VALIDA>';
+  const ipw=document.getElementById('pe-ipwan')?.value.trim()||'<IP_WAN>';
+  const ifc=document.getElementById('pe-iface')?.value.trim()||'<INTERFAZ>';
+  const type=document.getElementById('pe-type')?.value||'fttx';
+  panel.innerHTML='';
+
+  if(type==='fttx'){
+    // FTTX: THBH/NGW Huawei PE + ASR Cisco
+    const groups=[
+      {title:'🔵 FTTX (THBH/NGW) — Internet (vpn-instance internet)',cmds:[
+        `display ip routing-table vpn-instance internet ${ipv}`,
+        `display current-configuration configuration route-static | inc ${ipw}`,
+        `dis current-configuration interface ${ifc}`,
+        `display interface brief | include ${ifc}`,
+        `display current-configuration interface ${ifc}`,
+        `display arp interface ${ifc}`,
+        `ping -vpn-instance internet ${ipw}`,
+        `ping -c 20 -vpn-instance internet ${ipw}`,
+        `display arp network ${ipw}`,
+        `telnet vpn-instance internet ${ipw}`,
+      ]},
+      {title:'🌐 ASR (A9K) — Internet (vrf pymes-internet)',cmds:[
+        `show ip rou vrf pymes-internet ${ipv}`,
+        `show run router static vrf pymes-internet | i ${ipw}`,
+        `show run interface | inc ${ifc}`,
+        `ping vrf pymes-internet ${ipw}`,
+        `ping vrf pymes-internet ${ipw} co 1500`,
+        `show arp vrf pymes-internet ${ipw}`,
+        `telnet vrf pymes-internet ${ipw}`,
+      ]},
+      {title:'🔵 FTTX (THBH/NGW) — Telefonía SIP (ims-sbc-ippbx)',cmds:[
+        `display ip routing-table vpn-instance ims-sbc-ippbx ${ipw}`,
+        `display current-configuration configuration route-static | inc ${ipw}`,
+        `ping -vpn-instance ims-sbc-ippbx ${ipw}`,
+        `display arp network ${ipw}`,
+        `telnet vpn-instance ims-sbc-ippbx ${ipw}`,
+      ]},
+      {title:'🌐 ASR (A9K) — Telefonía SIP (vrf ims-sbc-ippbx)',cmds:[
+        `sh ip rou vrf ims-sbc-ippbx ${ipw}`,
+        `ping vrf ims-sbc-ippbx ${ipw}`,
+        `show arp vrf ims-sbc-ippbx ${ipw}`,
+        `telnet vrf ims-sbc-ippbx ${ipw}`,
+      ]},
+      {title:'🌐 ASR — IP Pública (vrf internet-vip)',cmds:[
+        `show ip rou vrf internet-vip ${ipw}`,
+        `show run interface | inc ${ifc}`,
+        `ping vrf internet-vip ${ipw}`,
+        `show arp vrf internet-vip ${ipw}`,
+        `telnet vrf internet-vip ${ipw}`,
+      ]},
+      {title:'🌐 ASR — Telefonía TPBC (vrf pymes-tpbc)',cmds:[
+        `show ip rou vrf pymes-tpbc ${ipw}`,
+        `ping vrf pymes-tpbc ${ipw}`,
+        `show arp vrf pymes-tpbc ${ipw}`,
+        `telnet vrf pymes-tpbc ${ipw}`,
+      ]},
+    ];
+    groups.forEach(g=>panel.appendChild(fttoBlock(g.title,g.cmds)));
+
+  } else {
+    // HFC: GSR A1K + ASR A9K
+    const groups=[
+      {title:'🌐 GSR (A1K) — Internet (vrf pymes-internet)',cmds:[
+        `show ip rou vrf pymes-internet ${ipv}`,
+        `show run vrf pymes-internet | inc ${ipw}`,
+        `show run interface | inc ${ifc}`,
+        `ping vrf pymes-internet ${ipw}`,
+        `ping vrf pymes-internet ${ipw} re 1500`,
+        `show arp vrf pymes-internet ${ipw}`,
+        `telnet ${ipw} /vrf pymes-internet`,
+      ]},
+      {title:'🌐 ASR (A9K) — Internet (vrf pymes-internet)',cmds:[
+        `show ip rou vrf pymes-internet ${ipv}`,
+        `show run router static vrf pymes-internet | i ${ipw}`,
+        `show run interface | inc ${ifc}`,
+        `ping vrf pymes-internet ${ipw}`,
+        `ping vrf pymes-internet ${ipw} co 1500`,
+        `show arp vrf pymes-internet ${ipw}`,
+        `telnet vrf pymes-internet ${ipw}`,
+      ]},
+      {title:'🌐 GSR (A1K) — Telefonía SIP (vrf ims-sbc-ippbx)',cmds:[
+        `sh ip rou vrf ims-sbc-ippbx ${ipw}`,
+        `show run interface | inc ${ifc}`,
+        `ping vrf ims-sbc-ippbx ${ipw}`,
+        `show arp vrf ims-sbc-ippbx ${ipw}`,
+        `telnet ${ipw} /vrf ims-sbc-ippbx`,
+      ]},
+      {title:'🌐 ASR — Internet VIP (vrf internet-vip)',cmds:[
+        `show ip rou vrf internet-vip ${ipw}`,
+        `ping vrf internet-vip ${ipw}`,
+        `show arp vrf internet-vip ${ipw}`,
+        `telnet vrf internet-vip ${ipw}`,
+      ]},
+      {title:'🌐 GSR/ASR — Telefonía IP (vrf ip-telephony)',cmds:[
+        `show ip rou vrf ip-telephony ${ipw}`,
+        `ping vrf ip-telephony ${ipw}`,
+        `show arp vrf ip-telephony ${ipw}`,
+        `telnet vrf ip-telephony ${ipw}`,
+      ]},
+      {title:'🌐 GSR/ASR — Telefonía TPBC (vrf pymes-tpbc)',cmds:[
+        `show ip rou vrf pymes-tpbc ${ipw}`,
+        `ping vrf pymes-tpbc ${ipw}`,
+        `show arp vrf pymes-tpbc ${ipw}`,
+        `telnet vrf pymes-tpbc ${ipw}`,
+      ]},
+    ];
+    groups.forEach(g=>panel.appendChild(fttoBlock(g.title,g.cmds)));
+  }
+}
+
+// =====================================================================
+//  SHARED UTILS
+// =====================================================================
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[m]); }
+
+// =====================================================================
+//  BOOT
+// =====================================================================
+renderCMList();
+renderCommands();
+renderFTTOList();
+renderPE();
+</script>
+</body>
+</html>
